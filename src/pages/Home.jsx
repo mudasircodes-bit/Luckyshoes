@@ -75,12 +75,11 @@ const Home = () => {
           </div>
 
           <div className="relative">
-           <img
+         <img
   src="/images/shoes.jpeg"
   alt="Lucky Shoes featured collection"
-  className="w-full h-[1500px] md:h-[700px] object-cover"
+  className="w-full h-[350px] sm:h-[450px] md:h-[550px] lg:h-[700px] object-cover"
 />
-
             <div className="absolute bottom-5 left-5 bg-white px-5 py-4">
               <p className="text-xs text-gray-500 uppercase tracking-widest">
                 Featured Collection
