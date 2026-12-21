@@ -625,7 +625,7 @@ Please confirm this order.
                       </p>
 
                       <p>
-                        Account Title: <strong>Mudasir</strong>
+                        Account Title: <strong>Bashir Khan</strong>
                       </p>
 
                       <p>
@@ -639,7 +639,7 @@ Please confirm this order.
                       </p>
 
                       <p>
-                        Account Title: <strong>Mudasir</strong>
+                        Account Title: <strong>Bashir Khan</strong>
                       </p>
 
                       <p>
