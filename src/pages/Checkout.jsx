@@ -8,6 +8,8 @@ import {
   CreditCard,
   Truck,
   Mail,
+  Smartphone,
+  Building2,
 } from 'lucide-react'
 import { supabase } from '../services/supabase'
 
@@ -28,6 +30,21 @@ const Checkout = () => {
     buyNowItems.length > 0 ? buyNowItems : cartItems
   )
 
+  const subtotal = orderItems.reduce(
+    (total, item) => total + Number(item.price) * Number(item.quantity),
+    0
+  )
+
+  const deliveryFee = subtotal > 0 ? 250 : 0
+  const total = subtotal + deliveryFee
+
+  const today = new Date()
+  const localToday = [
+    today.getFullYear(),
+    String(today.getMonth() + 1).padStart(2, '0'),
+    String(today.getDate()).padStart(2, '0'),
+  ].join('-')
+
   const [formData, setFormData] = useState({
     email: '',
     country: 'Pakistan',
@@ -41,21 +58,27 @@ const Checkout = () => {
   })
 
   const [paymentMethod, setPaymentMethod] = useState('cod')
+
+  const [paymentDetails, setPaymentDetails] = useState({
+    senderName: '',
+    transactionReference: '',
+    paymentAmount: String(total),
+    paymentDate: localToday,
+  })
+
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
-
-  const subtotal = orderItems.reduce(
-    (total, item) => total + Number(item.price) * Number(item.quantity),
-    0
-  )
-
-const deliveryFee = subtotal > 0 ? 250 : 0
-
-  const total = subtotal + deliveryFee
 
   const handleChange = (e) => {
     setFormData({
       ...formData,
+      [e.target.name]: e.target.value,
+    })
+  }
+
+  const handlePaymentDetailsChange = (e) => {
+    setPaymentDetails({
+      ...paymentDetails,
       [e.target.name]: e.target.value,
     })
   }
@@ -70,11 +93,6 @@ const deliveryFee = subtotal > 0 ? 250 : 0
       return
     }
 
-    if (paymentMethod !== 'cod') {
-      setError('Online payment is coming soon.')
-      return
-    }
-
     const invalidItem = orderItems.some(
       (item) =>
         !item.id ||
@@ -85,11 +103,40 @@ const deliveryFee = subtotal > 0 ? 250 : 0
     )
 
     if (invalidItem) {
-      setError('One or more products have missing information. Please check your cart.')
+      setError(
+        'One or more products have missing information. Please check your cart.'
+      )
       return
     }
 
-    // Open a tab during the click so the browser does not block WhatsApp later.
+    if (paymentMethod !== 'cod') {
+      if (
+        !paymentDetails.senderName.trim() ||
+        !paymentDetails.transactionReference.trim() ||
+        !paymentDetails.paymentDate ||
+        !paymentDetails.paymentAmount
+      ) {
+        setError('Please complete all payment confirmation fields.')
+        return
+      }
+
+      if (
+        !Number.isFinite(Number(paymentDetails.paymentAmount)) ||
+        Number(paymentDetails.paymentAmount) <= 0
+      ) {
+        setError('Please enter a valid payment amount.')
+        return
+      }
+
+      if (
+        Math.abs(Number(paymentDetails.paymentAmount) - total) > 0.01
+      ) {
+        setError('Payment amount must match your order total.')
+        return
+      }
+    }
+
+    // Open WhatsApp tab during the click to avoid popup blocking.
     const whatsappWindow = window.open('about:blank', '_blank')
 
     setLoading(true)
@@ -103,10 +150,31 @@ const deliveryFee = subtotal > 0 ? 250 : 0
         quantity: Number(item.quantity),
       }))
 
+      const customerForDatabase = {
+        ...formData,
+        paymentMethod,
+        senderName:
+          paymentMethod === 'cod'
+            ? null
+            : paymentDetails.senderName.trim(),
+        transactionReference:
+          paymentMethod === 'cod'
+            ? null
+            : paymentDetails.transactionReference.trim(),
+        paymentAmount:
+          paymentMethod === 'cod'
+            ? null
+            : paymentDetails.paymentAmount,
+        paymentDate:
+          paymentMethod === 'cod'
+            ? null
+            : paymentDetails.paymentDate,
+      }
+
       const { data, error: orderError } = await supabase.rpc(
         'place_lucky_order',
         {
-          p_customer: formData,
+          p_customer: customerForDatabase,
           p_items: itemsForDatabase,
         }
       )
@@ -118,6 +186,33 @@ const deliveryFee = subtotal > 0 ? 250 : 0
       if (!data?.success || !data?.order_number) {
         throw new Error('The order could not be confirmed.')
       }
+
+      const paymentMethodName = {
+        cod: 'Cash on Delivery',
+        easypaisa: 'Easypaisa',
+        bank_transfer: 'Bank Alfalah',
+      }[paymentMethod]
+
+      const paymentStatusName =
+        paymentMethod === 'cod'
+          ? 'Pending - Cash on Delivery'
+          : 'Pending Verification'
+
+      const paymentMessage =
+        paymentMethod === 'cod'
+          ? 'Payment will be collected when the order arrives.'
+          : `
+PAYMENT CONFIRMATION
+Payment Method: ${paymentMethodName}
+Account Title: Mudasir
+Sender Name: ${paymentDetails.senderName}
+Transaction Reference: ${paymentDetails.transactionReference}
+Payment Amount: Rs. ${Number(paymentDetails.paymentAmount).toLocaleString('en-PK')}
+Payment Date: ${paymentDetails.paymentDate}
+Payment Status: Pending Verification
+
+Please verify the transaction before marking this order as paid.
+`
 
       const message = `
 NEW LUCKY SHOES ORDER
@@ -152,7 +247,9 @@ Subtotal: Rs. ${Number(data.subtotal).toLocaleString('en-PK')}
 Delivery Fee: Rs. ${Number(data.delivery_fee).toLocaleString('en-PK')}
 TOTAL: Rs. ${Number(data.total).toLocaleString('en-PK')}
 
-Payment Method: Cash on Delivery
+PAYMENT METHOD: ${paymentMethodName}
+${paymentMessage}
+
 Order Status: Pending
 
 Please confirm this order.
@@ -414,11 +511,13 @@ Please confirm this order.
 
             <section className="border border-gray-200 p-6 md:p-8 mt-7">
               <h2 className="text-xl font-bold flex items-center gap-3 mb-7">
-                <Truck size={22} />
+                <CreditCard size={22} />
                 Payment Method
               </h2>
 
               <div className="space-y-4">
+
+                {/* COD */}
 
                 <label
                   className={`flex items-center gap-4 border p-5 cursor-pointer ${
@@ -448,29 +547,201 @@ Please confirm this order.
                   </div>
                 </label>
 
-                <label className="flex items-center gap-4 border border-gray-200 p-5 opacity-60 cursor-not-allowed">
+                {/* Easypaisa */}
+
+                <label
+                  className={`flex items-center gap-4 border p-5 cursor-pointer ${
+                    paymentMethod === 'easypaisa'
+                      ? 'border-black bg-gray-50'
+                      : 'border-gray-200'
+                  }`}
+                >
                   <input
                     type="radio"
                     name="payment"
-                    value="online"
-                    checked={paymentMethod === 'online'}
-                    disabled
+                    value="easypaisa"
+                    checked={paymentMethod === 'easypaisa'}
+                    onChange={() => setPaymentMethod('easypaisa')}
                   />
 
-                  <CreditCard size={23} />
+                  <Smartphone size={23} />
 
                   <div>
                     <p className="font-bold">
-                      Online Payment
+                      Easypaisa
                     </p>
 
                     <p className="text-sm text-gray-500">
-                      Coming soon.
+                      Transfer payment using Easypaisa.
+                    </p>
+                  </div>
+                </label>
+
+                {/* Bank Alfalah */}
+
+                <label
+                  className={`flex items-center gap-4 border p-5 cursor-pointer ${
+                    paymentMethod === 'bank_transfer'
+                      ? 'border-black bg-gray-50'
+                      : 'border-gray-200'
+                  }`}
+                >
+                  <input
+                    type="radio"
+                    name="payment"
+                    value="bank_transfer"
+                    checked={paymentMethod === 'bank_transfer'}
+                    onChange={() => setPaymentMethod('bank_transfer')}
+                  />
+
+                  <Building2 size={23} />
+
+                  <div>
+                    <p className="font-bold">
+                      Bank Alfalah
+                    </p>
+
+                    <p className="text-sm text-gray-500">
+                      Transfer payment to our bank account.
                     </p>
                   </div>
                 </label>
 
               </div>
+
+              {/* Manual payment instructions */}
+
+              {paymentMethod !== 'cod' && (
+                <div className="mt-7 border border-orange-200 bg-orange-50 p-5">
+
+                  <h3 className="font-bold text-lg mb-4">
+                    Payment Instructions
+                  </h3>
+
+                  {paymentMethod === 'easypaisa' ? (
+                    <div className="space-y-2">
+                      <p className="font-semibold text-green-700">
+                        Easypaisa Account
+                      </p>
+
+                      <p>
+                        Account Title: <strong>Mudasir</strong>
+                      </p>
+
+                      <p>
+                        Account Number: <strong>03336355551</strong>
+                      </p>
+                    </div>
+                  ) : (
+                    <div className="space-y-2">
+                      <p className="font-semibold text-blue-700">
+                        Bank Alfalah Account
+                      </p>
+
+                      <p>
+                        Account Title: <strong>Mudasir</strong>
+                      </p>
+
+                      <p>
+                        Account Number: <strong>02941007546901</strong>
+                      </p>
+                    </div>
+                  )}
+
+                  <div className="border-t border-orange-200 mt-5 pt-5">
+                    <p className="font-bold mb-2">
+                      Amount to Transfer
+                    </p>
+
+                    <p className="text-2xl font-black">
+                      Rs. {total.toLocaleString('en-PK')}
+                    </p>
+
+                    <p className="text-sm text-gray-600 mt-2">
+                      Transfer the exact amount above, then enter your transaction details below.
+                    </p>
+                  </div>
+
+                  <div className="border-t border-orange-200 mt-5 pt-5 space-y-4">
+
+                    <h3 className="font-bold">
+                      Payment Confirmation
+                    </h3>
+
+                    <div>
+                      <label className="block text-sm font-semibold mb-2">
+                        Sender Account Name *
+                      </label>
+
+                      <input
+                        type="text"
+                        name="senderName"
+                        value={paymentDetails.senderName}
+                        onChange={handlePaymentDetailsChange}
+                        placeholder="Name used for the transfer"
+                        required
+                        className="w-full border border-gray-300 bg-white px-4 py-3 outline-none focus:border-black"
+                      />
+                    </div>
+
+                    <div>
+                      <label className="block text-sm font-semibold mb-2">
+                        Transaction ID / Reference *
+                      </label>
+
+                      <input
+                        type="text"
+                        name="transactionReference"
+                        value={paymentDetails.transactionReference}
+                        onChange={handlePaymentDetailsChange}
+                        placeholder="Enter transaction reference"
+                        required
+                        className="w-full border border-gray-300 bg-white px-4 py-3 outline-none focus:border-black"
+                      />
+                    </div>
+
+                    <div>
+                      <label className="block text-sm font-semibold mb-2">
+                        Amount Transferred (Rs.) *
+                      </label>
+
+                      <input
+                        type="number"
+                        name="paymentAmount"
+                        value={paymentDetails.paymentAmount}
+                        onChange={handlePaymentDetailsChange}
+                        min="1"
+                        step="0.01"
+                        required
+                        className="w-full border border-gray-300 bg-white px-4 py-3 outline-none focus:border-black"
+                      />
+                    </div>
+
+                    <div>
+                      <label className="block text-sm font-semibold mb-2">
+                        Payment Date *
+                      </label>
+
+                      <input
+                        type="date"
+                        name="paymentDate"
+                        value={paymentDetails.paymentDate}
+                        onChange={handlePaymentDetailsChange}
+                        max={localToday}
+                        required
+                        className="w-full border border-gray-300 bg-white px-4 py-3 outline-none focus:border-black"
+                      />
+                    </div>
+
+                  </div>
+
+                  <p className="text-xs text-gray-600 mt-5">
+                    Your payment will remain pending until the store owner verifies the transaction.
+                  </p>
+
+                </div>
+              )}
+
             </section>
 
           </div>
@@ -514,31 +785,36 @@ Please confirm this order.
                     </p>
 
                     {(() => {
-  const currentPrice = Number(item.price)
-  const originalPrice = Number(item.originalPrice ?? item.price)
+                      const currentPrice = Number(item.price)
+                      const originalPrice = Number(
+                        item.originalPrice ?? item.price
+                      )
 
-  const hasSale =
-    item.is_on_sale === true &&
-    originalPrice > currentPrice
+                      const hasSale =
+                        item.is_on_sale === true &&
+                        originalPrice > currentPrice
 
-  return (
-    <div className="mt-2">
-      {hasSale && (
-        <p className="text-xs text-gray-400 line-through">
-          Rs. {(originalPrice * item.quantity).toLocaleString('en-PK')}
-        </p>
-      )}
+                      return (
+                        <div className="mt-2">
+                          {hasSale && (
+                            <p className="text-xs text-gray-400 line-through">
+                              Rs. {(originalPrice * item.quantity).toLocaleString('en-PK')}
+                            </p>
+                          )}
 
-      <p className={`font-bold ${hasSale ? 'text-red-600' : 'text-black'}`}>
-        Rs. {(currentPrice * item.quantity).toLocaleString('en-PK')}
-      </p>
+                          <p className={`font-bold ${hasSale ? 'text-red-600' : 'text-black'}`}>
+                            Rs. {(currentPrice * item.quantity).toLocaleString('en-PK')}
+                          </p>
 
-      {hasSale && (
-        <span className="text-xs font-bold text-red-600">SALE</span>
-      )}
-    </div>
-  )
-})()}
+                          {hasSale && (
+                            <span className="text-xs font-bold text-red-600">
+                              SALE
+                            </span>
+                          )}
+                        </div>
+                      )
+                    })()}
+
                   </div>
                 </div>
               ))}
