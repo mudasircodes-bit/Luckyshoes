@@ -258,30 +258,28 @@ Please confirm this order.
       const whatsappURL =
         `https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(message)}`
 
-      // Clear the relevant cart only after Supabase confirms the order.
-      if (buyNowItems.length > 0) {
-        localStorage.removeItem('luckyBuyNow')
-      } else {
-        localStorage.removeItem('luckyCart')
-      }
+     // Save WhatsApp URL for the Order Success page.
+sessionStorage.setItem('luckyWhatsAppOrderUrl', whatsappURL)
 
-      if (whatsappWindow) {
-        whatsappWindow.location.href = whatsappURL
-      } else {
-        window.location.href = whatsappURL
-        return
-      }
+// Clear the relevant cart after Supabase confirms the order.
+if (buyNowItems.length > 0) {
+  localStorage.removeItem('luckyBuyNow')
+} else {
+  localStorage.removeItem('luckyCart')
+}
 
-      navigate('/order-success', {
-        state: { orderNumber: data.order_number },
-      })
+// Navigate to the success page.
+navigate('/order-success', {
+  state: {
+    orderNumber: data.order_number,
+    whatsappURL,
+  },
+})
 
     } catch (err) {
       console.error('Order placement error:', err)
 
-      if (whatsappWindow) {
-        whatsappWindow.close()
-      }
+      
 
       setError(
         err.message || 'Unable to place your order. Please try again.'
