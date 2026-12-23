@@ -35,7 +35,7 @@ const Checkout = () => {
     0
   )
 
-  const deliveryFee = subtotal > 0 ? 250 : 0
+  const deliveryFee = subtotal > 0 ? 100 : 0
   const total = subtotal + deliveryFee
 
   const today = new Date()

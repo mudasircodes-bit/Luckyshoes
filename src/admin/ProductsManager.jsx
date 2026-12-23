@@ -482,9 +482,24 @@ const ProductsManager = () => {
               onChange={updateField}
               className="w-full border rounded-lg p-3"
             >
-              <option value="Women">Women</option>
-              <option value="Children">Children</option>
-            </select>
+              <option value="Ladies Fancy Heel Shoes">Ladies Fancy Heel Shoes</option>
+              <option value="Ladies Bridal shoes">Ladies Bridal shoes</option>
+               <option value="Ladies Cout Shoes">Ladies Cout Shoes</option>
+<option value="Kids Dress shoes">Kids Dress shoes</option> 
+ <option value="Ladies Casual shoes">Ladies Casual shoes</option> 
+<option value="Kids Loffar shoes">Kids Loffar shoes</option> 
+ <option value="Ladies Pumpy">Ladies Pumpy</option>
+ <option value="Kids jogger ">Kids jogger </option>
+ <option value="Kids Pumpy">Kids Pumpy</option>
+ <option value="Kids slippers ">Kids slippers </option>
+v<option value="Kidi Long shoes">Kidi Long shoes</option> 
+  <option value="Kids Baby Sandal">Kids Baby Sandal</option>   
+   <option value="Kids Baba Sandal">Kids Baba Sandal</option> 
+    <option value="Zero Baby shoes">Zero Baby shoes</option> 
+     <option value="Zero Baba Shoes">Zero Baba Shoes</option> 
+      {/* /* <option value="Children">Children</option>  */}
+       {/* <option value="Children">Children</option>        */}
+    </select>
           </div>
 
           <div>
