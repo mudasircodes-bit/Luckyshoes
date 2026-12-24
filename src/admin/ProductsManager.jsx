@@ -1,4 +1,3 @@
-
 import { useEffect, useState } from 'react'
 import { supabase } from '../services/supabase'
 import {
@@ -36,7 +35,6 @@ const ProductsManager = () => {
   const [currentImage, setCurrentImage] = useState('')
   const [imagePreview, setImagePreview] = useState('')
 
-  // Additional gallery photos for this same product (independent of colors).
   const [galleryItems, setGalleryItems] = useState([])
 
   const [colorImages, setColorImages] = useState({})
@@ -162,6 +160,7 @@ const ProductsManager = () => {
     setCurrentImage(product.image_url || '')
     setImageFile(null)
     setImagePreview('')
+
     setGalleryItems(
       Array.isArray(product.additional_images)
         ? product.additional_images.map((url) => ({
@@ -214,9 +213,11 @@ const ProductsManager = () => {
   const removeAdditionalImage = (id) => {
     setGalleryItems((previous) => {
       const itemToRemove = previous.find((item) => item.id === id)
+
       if (itemToRemove?.file && itemToRemove.url) {
         URL.revokeObjectURL(itemToRemove.url)
       }
+
       return previous.filter((item) => item.id !== id)
     })
   }
@@ -297,8 +298,10 @@ const ProductsManager = () => {
       return
     }
 
-    if (!Number.isInteger(Number(form.stock_quantity)) ||
-        Number(form.stock_quantity) < 0) {
+    if (
+      !Number.isInteger(Number(form.stock_quantity)) ||
+      Number(form.stock_quantity) < 0
+    ) {
       setError('Please enter a valid stock quantity.')
       return
     }
@@ -322,7 +325,6 @@ const ProductsManager = () => {
         }
       }
 
-      // Remove images belonging to colors that were deleted.
       Object.keys(updatedColorImages).forEach((color) => {
         if (!colorsList.includes(color)) {
           delete updatedColorImages[color]
@@ -437,13 +439,18 @@ const ProductsManager = () => {
             <h2 className="text-2xl font-bold">
               {editingId ? 'Edit Product' : 'Add New Product'}
             </h2>
+
             <p className="text-gray-500 text-sm mt-1">
               Enter product details and inventory information.
             </p>
           </div>
 
           {editingId && (
-            <button type="button" onClick={resetForm} className="text-gray-500">
+            <button
+              type="button"
+              onClick={resetForm}
+              className="text-gray-500"
+            >
               <X />
             </button>
           )}
@@ -482,24 +489,9 @@ const ProductsManager = () => {
               onChange={updateField}
               className="w-full border rounded-lg p-3"
             >
-              <option value="Ladies Fancy Heel Shoes">Ladies Fancy Heel Shoes</option>
-              <option value="Ladies Bridal shoes">Ladies Bridal shoes</option>
-               <option value="Ladies Cout Shoes">Ladies Cout Shoes</option>
-<option value="Kids Dress shoes">Kids Dress shoes</option> 
- <option value="Ladies Casual shoes">Ladies Casual shoes</option> 
-<option value="Kids Loffar shoes">Kids Loffar shoes</option> 
- <option value="Ladies Pumpy">Ladies Pumpy</option>
- <option value="Kids jogger ">Kids jogger </option>
- <option value="Kids Pumpy">Kids Pumpy</option>
- <option value="Kids slippers ">Kids slippers </option>
-v<option value="Kidi Long shoes">Kidi Long shoes</option> 
-  <option value="Kids Baby Sandal">Kids Baby Sandal</option>   
-   <option value="Kids Baba Sandal">Kids Baba Sandal</option> 
-    <option value="Zero Baby shoes">Zero Baby shoes</option> 
-     <option value="Zero Baba Shoes">Zero Baba Shoes</option> 
-      {/* /* <option value="Children">Children</option>  */}
-       {/* <option value="Children">Children</option>        */}
-    </select>
+              <option value="Women">Women</option>
+              <option value="Children">Children</option>
+            </select>
           </div>
 
           <div>
@@ -512,10 +504,27 @@ v<option value="Kidi Long shoes">Kidi Long shoes</option>
               className="w-full border rounded-lg p-3"
             >
               <option value="">Select Shoe Style</option>
+
               <option value="Joggers">Joggers</option>
               <option value="Casual">Casual</option>
-              <option value="Children">Children</option>
-              <option value="Women">Women</option>
+
+              <option value="Ladies Fancy Heel Shoes">Ladies Fancy Heel Shoes</option>
+              <option value="Ladies Cout Shoes">Ladies Cout Shoes</option>
+              <option value="Ladies Bridal shoes">Ladies Bridal shoes</option>
+              <option value="Ladies Casual shoes">Ladies Casual shoes</option>
+              <option value="Ladies Pumpy">Ladies Pumpy</option>
+
+              <option value="Kids jogger">Kids jogger</option>
+              <option value="Kids Pumpy">Kids Pumpy</option>
+              <option value="Kids slippers">Kids slippers</option>
+              <option value="Kids Dress shoes">Kids Dress shoes</option>
+              <option value="Kids Loffar shoes">Kids Loffar shoes</option>
+              <option value="Kidi Long shoes">Kidi Long shoes</option>
+              <option value="Kids Baby Sandal">Kids Baby Sandal</option>
+              <option value="Kids Baba Sandal">Kids Baba Sandal</option>
+
+              <option value="Zero Baby shoes">Zero Baby shoes</option>
+              <option value="Zero Baba Shoes">Zero Baba Shoes</option>
             </select>
           </div>
 
@@ -649,7 +658,7 @@ v<option value="Kidi Long shoes">Kidi Long shoes</option>
             />
           </div>
 
-          {/* LARGE COLOR IMAGE EDITOR */}
+          {/* COLOR IMAGE EDITOR */}
 
           {colorsList.length > 0 && (
             <div className="md:col-span-2 border rounded-2xl p-5 md:p-7 space-y-7">
@@ -666,8 +675,10 @@ v<option value="Kidi Long shoes">Kidi Long shoes</option>
                   colorImagePreviews[color] || colorImages[color]
 
                 return (
-                  <div key={color} className="border rounded-xl p-4 md:p-5 space-y-4">
-
+                  <div
+                    key={color}
+                    className="border rounded-xl p-4 md:p-5 space-y-4"
+                  >
                     <h4 className="font-bold text-lg">{color}</h4>
 
                     <div className="w-full bg-gray-100 rounded-xl overflow-hidden">
@@ -794,6 +805,7 @@ v<option value="Kidi Long shoes">Kidi Long shoes</option>
           </div>
 
           {/* ADDITIONAL PRODUCT GALLERY IMAGES */}
+
           <div className="md:col-span-2 border border-gray-200 rounded-2xl p-5 md:p-7 space-y-5">
             <div>
               <h3 className="text-xl font-bold">Additional Product Images</h3>
@@ -818,7 +830,10 @@ v<option value="Kidi Long shoes">Kidi Long shoes</option>
             {galleryItems.length > 0 ? (
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
                 {galleryItems.map((item, index) => (
-                  <div key={item.id} className="border rounded-xl p-3 space-y-3">
+                  <div
+                    key={item.id}
+                    className="border rounded-xl p-3 space-y-3"
+                  >
                     <div className="w-full h-64 bg-gray-100 rounded-lg overflow-hidden">
                       <img
                         src={item.url}
@@ -826,10 +841,12 @@ v<option value="Kidi Long shoes">Kidi Long shoes</option>
                         className="w-full h-full object-contain"
                       />
                     </div>
+
                     <div className="flex items-center justify-between gap-3">
                       <span className="text-sm font-medium">
                         Photo {index + 1}
                       </span>
+
                       <button
                         type="button"
                         onClick={() => removeAdditionalImage(item.id)}
